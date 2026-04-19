@@ -1,0 +1,63 @@
+preprocessing:
+  titles: ["Weather_Forecasting", "Air_quality_Forecasting"]
+  file_path: [data/meteo.parquet, data/air_quality.parquet]
+  indexes: ["", "Date de fin"]
+  drop_columns: [["snwd", "wpgt", "coco", "location"], ["Date de début", "code zas", "code site", "Zas" ,"Organisme", "nom site","Réglementaire", "discriminant",
+    "type d'évaluation", "procédure de mesure", "unité de mesure",
+    "valeur brute", "taux de saisie", "couverture temporelle",
+    "couverture de données", "code qualité", "validité", "NatlStationCode"]]
+  targets: [["temp"], ["valeur"]]
+  lags: [["temp", "wspd", "rhum", "prcp", "wdir"],["valeur"]]
+  windows: [["temp", "wspd", "rhum", "prcp", "wdir"],["valeur"]]
+  train_name: [train_data/train_meteo.parquet, train_data/train_air_quality.parquet]
+  test_name: [train_data/test_meteo.parquet, train_data/test_air_quality.parquet]
+  lags_jours: [1, 2, 3, 4, 5, 6, 12, 18, 24]
+  fenetre_moyenne_mobile: [3, 8, 12]
+  
+xgboost_training:
+  objective: reg:squarederror
+  tree_method: hist
+  device: cuda
+  early_stopping_rounds: 50
+  n_estimators: 2000 #
+
+  search_space:
+    learning_rate:
+      min: 0.005
+      max: 0.1
+    max_depth:
+      min: 3
+      max: 12
+    subsample:
+      min: 0.5
+      max: 1.0
+    colsample_bytree:
+      min: 0.5
+      max: 1.0
+    min_child_weight:
+      min: 1
+      max: 10
+
+lightgbm_training:
+  objective: regression
+  n_estimators: 2000 
+  
+  search_space:
+    learning_rate:
+      min: 0.005
+      max: 0.1
+    num_leaves:
+      min: 20
+      max: 150
+    max_depth:
+      min: 3
+      max: 12
+    subsample:
+      min: 0.5
+      max: 1.0
+    colsample_bytree:
+      min: 0.5
+      max: 1.0
+    min_child_samples:
+      min: 10
+      max: 100

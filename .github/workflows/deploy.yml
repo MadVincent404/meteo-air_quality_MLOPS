@@ -1,0 +1,52 @@
+# .github/workflows/deploy.yml
+name: Build & Deploy
+
+on:
+  push:
+    branches: [main]
+
+env:
+  REGION: eu-west-3
+  REPO: dataviz-streamlit
+
+jobs:
+  build-push:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS (OIDC — zéro clé stockée)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/dataviz-cicd-deploy
+          aws-region: ${{ env.REGION }}
+
+      - name: Login ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build & Push
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build \
+            --platform linux/amd64 \
+            --cache-from $ECR_REGISTRY/$REPO:latest \
+            --tag $ECR_REGISTRY/$REPO:$IMAGE_TAG \
+            --tag $ECR_REGISTRY/$REPO:latest \
+            .
+          docker push $ECR_REGISTRY/$REPO:$IMAGE_TAG
+          docker push $ECR_REGISTRY/$REPO:latest
+
+      - name: Redémarrer ECS avec la nouvelle image
+        run: |
+          aws ecs update-service \
+            --cluster dataviz-cluster \
+            --service streamlit \
+            --force-new-deployment \
+            --region ${{ env.REGION }}

@@ -1,0 +1,40 @@
+*.parquet
+air_quality_data/
+train_data/
+meteo/
+
+mlruns/
+mlruns.db
+mlflow.db
+deploy_xgb_*/
+deploy_lgbm_*/
+
+train_xgb.py
+train_lightgbm.py
+process_data.py
+download_*.py
+concat_*.py
+*.ipynb
+powershell
+
+# Fichiers lourds source
+*.csv
+*.xls
+*.xlsx
+*.png
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Git
+.git/
+.gitignore
+
+# Env local
+.env
+*.env
+venv/
+.venv/
